@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Explore Philippine provincial and city GDP data for 2025 through an interactive map.">
+  <title>Philippine GDP 2025 | Interactive Economic Atlas</title>
+  <style>
+    :root {
+      --bg: #08141e;
+      --surface: #10212e;
+      --surface-2: #142a39;
+      --line: #294253;
+      --text: #edf4f7;
+      --muted: #a9bbc6;
+      --soft: #78909e;
+      --green: #24965b;
+      --blue: #2878c8;
+      --gold: #d6a326;
+      --max: 1200px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 82% 0%, rgba(40,120,200,.13), transparent 34rem),
+        var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+    a { color: inherit; text-decoration: none; }
+    .wrap { width: min(var(--max), calc(100% - 44px)); margin: auto; }
+    .topbar {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(8,20,30,.88); backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(111,145,164,.2);
+    }
+    .nav { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: .08em; font-size: .82rem; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 10px;
+      display: grid; place-items: center; color: white; font-weight: 900;
+      background: linear-gradient(135deg, var(--green), var(--blue));
+    }
+    .navlinks { display: flex; align-items: center; gap: 26px; color: var(--muted); font-size: .9rem; }
+    .navlinks a:hover { color: white; }
+    .hero { padding: 82px 0 52px; }
+    .eyebrow { color: #83b5c8; font-size: .74rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+    h1 { margin: 15px 0 18px; max-width: 850px; font-size: clamp(2.5rem, 6vw, 5.2rem); line-height: 1.02; letter-spacing: -.055em; }
+    .hero p { max-width: 720px; color: var(--muted); font-size: clamp(1rem, 1.6vw, 1.16rem); margin: 0; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 10px; padding: 11px 17px; font-size: .9rem; font-weight: 750;
+      border: 1px solid var(--line); transition: .2s ease;
+    }
+    .btn-primary { background: #dcebf0; color: #10212e; border-color: #dcebf0; }
+    .btn-secondary { color: var(--text); background: rgba(255,255,255,.03); }
+    .btn:hover { transform: translateY(-2px); }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 45px; }
+    .stat { padding: 18px 20px; border: 1px solid var(--line); border-radius: 14px; background: rgba(16,33,46,.72); }
+    .stat strong { display: block; font-size: 1.15rem; }
+    .stat span { color: var(--muted); font-size: .82rem; }
+    section { scroll-margin-top: 90px; }
+    .section { padding: 46px 0; }
+    .section-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 20px; }
+    h2 { font-size: clamp(1.65rem, 3vw, 2.3rem); letter-spacing: -.035em; margin: 5px 0 4px; }
+    .section-head p, .muted { color: var(--muted); margin: 0; }
+    .map-shell {
+      border: 1px solid #355165; border-radius: 18px; overflow: hidden;
+      background: #0d1e2b; box-shadow: 0 22px 70px rgba(0,0,0,.25);
+    }
+    .map-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 18px; border-bottom: 1px solid var(--line); background: #102433;
+    }
+    .map-top strong { font-size: .9rem; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: #54c58a; margin-right: 7px; }
+    .map-frame { min-height: 600px; background: #0b1722; }
+    .map-frame iframe { width: 100%; height: 680px; border: 0; display: block; }
+    .map-placeholder {
+      min-height: 600px; display: grid; place-items: center; text-align: center;
+      padding: 35px; color: var(--muted);
+      background:
+        linear-gradient(rgba(8,20,30,.76), rgba(8,20,30,.9)),
+        repeating-linear-gradient(0deg, transparent 0 49px, rgba(120,160,180,.08) 50px),
+        repeating-linear-gradient(90deg, transparent 0 49px, rgba(120,160,180,.08) 50px);
+    }
+    .map-placeholder-inner { max-width: 510px; }
+    .map-icon { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 18px; display:grid; place-items:center; font-size: 1.8rem; background: #173448; border: 1px solid #31566d; }
+    .map-placeholder h3 { color: var(--text); margin: 0 0 8px; font-size: 1.3rem; }
+    .map-placeholder code { display: inline-block; margin-top: 12px; padding: 8px 10px; border-radius: 8px; color: #c9dbe5; background: #091722; font-size: .8rem; }
+    .legend { display: flex; flex-wrap: wrap; gap: 18px; padding: 15px 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: .82rem; }
+    .legend-item { display: flex; align-items: center; gap: 8px; }
+    .swatch { width: 9px; height: 9px; border-radius: 3px; }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 22px; }
+    .card { padding: 22px; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(145deg, #132938, #0e202c); }
+    .card .bar { width: 34px; height: 4px; border-radius: 5px; margin-bottom: 17px; }
+    .card h3 { margin: 0 0 6px; font-size: 1.08rem; }
+    .card p { color: var(--muted); font-size: .9rem; margin: 0; }
+    .content-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 18px; }
+    .info-panel { border: 1px solid var(--line); border-radius: 15px; background: var(--surface); padding: 24px; }
+    .info-panel h3 { margin: 0 0 10px; }
+    .info-panel p, .info-panel li { color: var(--muted); font-size: .92rem; }
+    .info-panel ul { padding-left: 20px; margin-bottom: 0; }
+    .source-note { font-size: .82rem; color: var(--soft); }
+    footer { margin-top: 35px; border-top: 1px solid var(--line); padding: 25px 0 35px; color: var(--soft); font-size: .82rem; }
+    @media (max-width: 760px) {
+      .nav { min-height: 64px; }
+      .navlinks { gap: 13px; font-size: .8rem; }
+      .navlinks a:nth-child(2) { display: none; }
+      .hero { padding-top: 58px; }
+      .stats, .cards { grid-template-columns: 1fr; }
+      .section-head { display: block; }
+      .map-frame iframe { height: 560px; }
+      .map-frame, .map-placeholder { min-height: 500px; }
+      .content-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 440px) {
+      .wrap { width: min(100% - 28px, var(--max)); }
+      .brand { font-size: .68rem; }
+      .navlinks { gap: 10px; }
+      .map-top { align-items: flex-start; flex-direction: column; }
+      .map-frame iframe { height: 500px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="wrap nav">
+      <a class="brand" href="#home">
+        <span class="brand-mark">GDP</span>
+        <span>PHILIPPINE ECONOMIC ATLAS</span>
+      </a>
+      <nav class="navlinks" aria-label="Main navigation">
+        <a href="#map">Explore Map</a>
+        <a href="#sectors">GDP Sectors</a>
+        <a href="#about">About</a>
+      </nav>
+    </div>
+  </div>
+
+  <main id="home">
+    <div class="wrap hero">
+      <div class="eyebrow">2025 Provincial & City-Level Data</div>
+      <h1>Explore the Philippine economy, province by province.</h1>
+      <p>
+        Discover how local economies perform through an interactive
+        geographic view of Gross Domestic Product, GDP per capita,
+        sector contributions, rankings, and annual growth.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#map">Explore the GDP map ↓</a>
+        <a class="btn btn-secondary" href="#about">About this project</a>
+      </div>
+      <div class="stats">
+        <div class="stat"><strong>2025</strong><span>Reference year</span></div>
+        <div class="stat"><strong>Provincial & city</strong><span>Geographic coverage</span></div>
+        <div class="stat"><strong>3 major sectors</strong><span>Agriculture · Industry · Services</span></div>
+      </div>
+    </div>
+
+    <section class="wrap section" id="map">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Interactive exploration</div>
+          <h2>Philippine GDP map</h2>
+          <p>Select a location on the map to inspect its economic indicators.</p>
+        </div>
+      </div>
+
+      <div class="map-shell">
+        <div class="map-top">
+          <strong><span class="live-dot"></span>Interactive visualization</strong>
+          <span class="source-note">Map powered by Flourish</span>
+        </div>
+
+        <div class="map-frame">
+          <!-- FLOURISH EMBED:
+               Replace this placeholder with the responsive embed code
+               copied from your published Flourish visualization. -->
+          <div class="map-placeholder">
+            <div class="map-placeholder-inner">
+              <div class="map-icon">⌖</div>
+              <h3>Your Flourish 3D map goes here</h3>
+              <p>
+                Publish your visualization in Flourish, copy its responsive
+                embed code, then replace this placeholder with that code.
+              </p>
+              <code>PASTE FLOURISH EMBED CODE HERE</code>
+            </div>
+          </div>
+        </div>
+
+        <div class="legend">
+          <span class="legend-item"><i class="swatch" style="background:var(--green)"></i>Agriculture</span>
+          <span class="legend-item"><i class="swatch" style="background:var(--blue)"></i>Industry</span>
+          <span class="legend-item"><i class="swatch" style="background:var(--gold)"></i>Services</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap section" id="sectors">
+      <div class="eyebrow">Understanding the data</div>
+      <h2>Three major sectors of the economy</h2>
+      <p class="muted">The map uses a consistent color system to make sector comparisons easier.</p>
+      <div class="cards">
+        <article class="card">
+          <div class="bar" style="background:var(--green)"></div>
+          <h3>Agriculture</h3>
+          <p>Agriculture, Forestry, and Fishing.</p>
+        </article>
+        <article class="card">
+          <div class="bar" style="background:var(--blue)"></div>
+          <h3>Industry</h3>
+          <p>Mining and Quarrying, Manufacturing, Utilities, and Construction.</p>
+        </article>
+        <article class="card">
+          <div class="bar" style="background:var(--gold)"></div>
+          <h3>Services</h3>
+          <p>Trade, transportation, accommodation, finance, education, health, and other services.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap section" id="about">
+      <div class="eyebrow">Project information</div>
+      <h2>About this project</h2>
+      <div class="content-grid" style="margin-top:20px">
+        <article class="info-panel">
+          <h3>Project overview</h3>
+          <p>
+            This website presents a geographic exploration of the economic
+            performance of Philippine provinces and cities using 2025
+            Gross Domestic Product (GDP) data. It is designed to make
+            regional economic information easier to explore and understand.
+          </p>
+        </article>
+        <article class="info-panel">
+          <h3>How to use the map</h3>
+          <ul>
+            <li>Select a province or city.</li>
+            <li>Review total GDP and GDP per capita.</li>
+            <li>Compare the three major economic sectors.</li>
+            <li>Explore growth rates and geographic rankings.</li>
+          </ul>
+        </article>
+      </div>
+      <p class="source-note" style="margin-top:18px">
+        Data source: Philippine Statistics Authority (PSA). Confirm the
+        exact publication and reference tables used in your project.
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      Philippine Economic Atlas · 2025 GDP Data Visualization
+      <br>Interactive map powered by Flourish.
+    </div>
+  </footer>
+</body>
+</html>
